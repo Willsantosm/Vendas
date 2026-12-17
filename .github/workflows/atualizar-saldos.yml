@@ -1,0 +1,36 @@
+name: Atualizar saldos
+
+# Chama o gatilho do sistema a cada 5 minutos. O GitHub trata o agendamento como "melhor esforço":
+# pode atrasar alguns minutos e, às vezes, pular uma execução.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: atualizar-saldos
+  cancel-in-progress: false
+
+jobs:
+  chamar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Chamar o gatilho do sistema
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET}" ] || [ -z "${APP_URL}" ]; then
+            echo "Faltam o segredo CRON_SECRET ou a variável APP_URL no repositório."
+            exit 1
+          fi
+          # o banco serverless pode levar ~1 minuto para acordar; por isso o tempo máximo longo e as tentativas
+          resposta=$(curl --silent --show-error --fail-with-body --max-time 100 \
+            --retry 2 --retry-delay 15 --retry-all-errors \
+            -X POST -H "Content-Type: application/json" -H "x-cron-secret: ${CRON_SECRET}" \
+            -d '{}' "${APP_URL}/api/integracoes/executar")
+          echo "Resposta do sistema: ${resposta}"

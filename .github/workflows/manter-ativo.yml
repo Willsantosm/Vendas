@@ -1,0 +1,21 @@
+name: Manter o agendamento ativo
+
+# O GitHub desativa agendamentos de repositórios públicos após 60 dias sem atividade.
+# Todo dia 1º, este fluxo reativa o de saldos, o que zera esse prazo.
+on:
+  schedule:
+    - cron: "17 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  reativar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Reativar o fluxo de saldos
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable atualizar-saldos.yml --repo "${{ github.repository }}"
